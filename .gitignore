@@ -1,0 +1,33 @@
+# Python-generated files
+build/
+dist/
+wheels/
+*.egg-info
+
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# ML models and caches
+*.safetensors
+*.gguf
+mlx_models/
+models/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# MLX / Hugging Face caches
+.cache/
+huggingface/
