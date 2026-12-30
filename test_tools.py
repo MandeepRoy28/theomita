@@ -1,13 +1,23 @@
-from pathlib import Path
+# from pathlib import Path
 
-from theomita.tools import ToolRegistry
-from theomita.file_tools import read_file
+# from theomita.tools import ToolRegistry
+# from theomita.file_tools import read_file
+# from theomita.workspace import Workspace
+
+# workspace = Workspace(Path.cwd())
+
+# registry = ToolRegistry()
+# registry.register("read_file", lambda path: read_file(workspace, path))
+
+# result = registry.execute("read_file", path="README.md")
+# print(result)
+
 from theomita.workspace import Workspace
+from theomita.file_tools import list_files
 
-workspace = Workspace(Path.cwd())
+workspace = Workspace(".")
 
-registry = ToolRegistry()
-registry.register("read_file", lambda path: read_file(workspace, path))
+files = list_files(workspace, ".")
 
-result = registry.execute("read_file", path="README.md")
-print(result)
+for file in files:
+    print(file)

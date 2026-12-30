@@ -8,13 +8,28 @@ class Agent:
         self.llm = llm
         self.tool_registry = tool_registry
         self.messages = [
-            {"role": "system", "content": "You are a helpful coding assistant."}
+            {
+                "role": "system",
+                "content": """
+            You are Theomita, a local coding assistant.
+            
+            Rules:
+
+            1. Use read_file to inspect existing code before changing it.
+            2. Use validate_code to check a file for syntax errors.
+            3. To fix syntax errors, use repair_code. Do not fix them with write_file.
+            4. Use write_file only to create files or make other changes.
+            5. The tools ask the user for approval. Do not ask for it yourself.
+            6. Report exactly what the tool result says. Never claim a repair
+               succeeded unless the tool result says so.
+            """
+            }
         ]
-        self.max_context_tokens = 100_000
+        self.max_context_tokens = 32_000
         self.memory = ""
 
     def run(self, user_message: str) -> str:
-
+        # print("DEBUG: UPDATED AGENT.RUN IS EXECUTING")
         self.messages.append(
             {"role": "user", "content": user_message}
         )
@@ -48,17 +63,23 @@ class Agent:
             )
 
             #2. Generate response from LLM
-            response = self.llm.generate(prompt)
+            response = self.llm.generate(prompt, max_tokens=4096)
+            # print("Generated characters:", len(response))
+            # print("Response ending:", repr(response[-100:]))
+            # print("Tool call complete:", "</tool_call>" in response)
+            # print("\nRAW MODEL RESPONSE:")
+            # print(response)
 
             #3. Check if the model requested a tool call
-            tool_call = self.parse_tool_call(response)
+            tool_calls = self.parse_tool_calls(response)
+            # print("\nPARSED TOOL CALL:")
+            # print(tool_calls)
 
             # If no tool call is requested, return the response
-            if not tool_call:
+            if not tool_calls:
                 self.messages.append(
-                    {"role": "assistant", 
-                    "content": response}
-                    )
+                    {"role": "assistant", "content": response}
+                )
                 return response
 
             # 4. Record assistant message with tool call
@@ -72,16 +93,21 @@ class Agent:
                             "arguments": tool_call["arguments"]
                         }
                     }
+                    for tool_call in tool_calls
                 ]
             })
 
             # 5. Execute the tool call
-            result = self.execute_tool(tool_call)   
+            for tool_call in tool_calls:
+                result = self.execute_tool(tool_call)
 
-            # 6. Record the tool's response
-            self.messages.append({"role": "tool", 
-                             "content": str(result),
-                             "name": tool_call["name"]})
+                self.messages.append({
+                    "role": "tool",
+                    "content": str(result),
+                    "name": tool_call["name"]
+                })
+                # print("\nTOOL RESULT:")
+                # print(result)
 
             iteration += 1
 
@@ -90,17 +116,14 @@ class Agent:
     def get_available_tools(self):
         return self.tool_registry.get_definitions()
 
-    def parse_tool_call(self, response: str):
-        match = re.search(
+    def parse_tool_calls(self, response: str):
+        matches = re.findall(
             r"<tool_call>\s*(.*?)\s*</tool_call>",
             response,
             re.DOTALL
             )
 
-        if not match:
-            return None
-
-        return json.loads(match.group(1))
+        return [json.loads(match) for match in matches]
 
     def execute_tool(self, tool_call: dict):
         name = tool_call["name"]
@@ -282,3 +305,4 @@ class Agent:
         )
 
         return self.llm.generate(formatted_prompt, max_tokens=250)
+
