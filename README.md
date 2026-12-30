@@ -1,5 +1,7 @@
 # Theomita
 
+> **Education should be free for everyone, and everyone should have an equal opportunity to learn.**
+
 A small coding agent that runs on your own Mac, built from scratch in Python so you can read it, understand it and learn from it.
 
 There is no agent framework here. The agent loop, the tool system and the safety checks are all plain Python in one small folder.
@@ -52,7 +54,7 @@ Answer `no` and the file stays exactly as it was.
 - [uv](https://docs.astral.sh/uv/)
 - About 8 GB of free disk space for the model
 
-Developed on a MacBook Air M5 with 24 GB of memory. It has not been tested on smaller machines yet.
+Developed on a MacBook Air M5 with 24 GB of memory. It has not been tested on smaller machines yet. Support for computers with less memory, and for Windows and Linux, is planned.
 
 ## Install and run
 
