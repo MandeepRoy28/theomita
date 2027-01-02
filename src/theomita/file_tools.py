@@ -1,3 +1,4 @@
+import difflib
 from pathlib import Path
 from theomita.workspace import Workspace
 
@@ -46,3 +47,24 @@ def write_file(workspace: Workspace, path: str, content: str) -> str:
     file_path.write_text(content, encoding="utf-8")
 
     return f"File successfully written {path}"
+
+def preview_write(workspace: Workspace, path: str, content: str) -> str:
+    """Return the changes write_file will write without writting anything."""
+    file_path = workspace.resolve(path)
+
+    if file_path.is_file():
+        current = file_path.read_text(encoding="utf-8")
+        label = "current"
+    else:
+        current = ""
+        label = "new_file"
+
+    diff = difflib.unified_diff(
+        current.splitlines(),
+        content.splitlines(),
+        fromfile=f"{path} ({label})",
+        tofile=f"{path} (proposed)",
+        lineterm=""
+    )
+
+    return "\n".join(diff) or "No visible changes."

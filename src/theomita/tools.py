@@ -5,12 +5,13 @@ class ToolRegistry:
     def __init__(self):
         self.tools: dict[str, dict] = {}
 
-    def register(self, name: str, func: Callable, description: str, parameters: dict, requires_approval: bool = False):
+    def register(self, name: str, func: Callable, description: str, parameters: dict, requires_approval: bool = False, preview: Callable | None = None):
         self.tools[name] = {
             "function": func,
             "description": description,
             "parameters": parameters,
-            "requires_approval": requires_approval
+            "requires_approval": requires_approval,
+            "preview": preview
         }
 
     def execute(self, name: str, **kwargs) -> Any:
@@ -31,6 +32,10 @@ class ToolRegistry:
             print("\nFile modification requested:")
             print(f"Tool: {name}")
             print(f"File: {path}")
+
+            if tool["preview"]:
+                print("\n---Proposed Changes---")
+                print(tool["preview"](**kwargs))
 
             approval = input(
                 "Allow this operation? (yes/no): "

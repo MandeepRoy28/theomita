@@ -3,7 +3,7 @@ from theomita.llm import LocalLLM
 from theomita.tools import ToolRegistry
 from pathlib import Path
 from theomita.workspace import Workspace
-from theomita.file_tools import read_file, list_files, write_file
+from theomita.file_tools import read_file, list_files, write_file, preview_write
 from theomita.code_tools import validate_code, repair_code
 
 llm = LocalLLM("mlx-community/Qwen3-14B-4bit")
@@ -60,7 +60,8 @@ tool_registry.register(
         },
         "required": ["path", "content"]
     },
-    requires_approval=True
+    requires_approval=True,
+    preview=lambda path, content: preview_write(workspace, path, content)
 )
 
 tool_registry.register(
@@ -471,6 +472,7 @@ agent = Agent(llm, tool_registry)
 # print("\nAgent response:", response)
 
 
-response = agent.run("fix invalid.py")
-print("\nTheomita:", response)
+print(agent.run("Create hi.py that prints hi."))
+print(agent.run("Change hi.py so it prints hello instead of hi."))
+print(agent.run("fix invalid.py"))
 

@@ -3,16 +3,9 @@ from theomita.tools import ToolRegistry
 import re
 import json
 
-class Agent:
-    def __init__(self, llm: LocalLLM, tool_registry: ToolRegistry):
-        self.llm = llm
-        self.tool_registry = tool_registry
-        self.messages = [
-            {
-                "role": "system",
-                "content": """
+SYSTEM_PROMPT = """
             You are Theomita, a local coding assistant.
-            
+
             Rules:
 
             1. Use read_file to inspect existing code before changing it.
@@ -23,10 +16,13 @@ class Agent:
             6. Report exactly what the tool result says. Never claim a repair
                succeeded unless the tool result says so.
             """
-            }
-        ]
+
+class Agent:
+    def __init__(self, llm: LocalLLM, tool_registry: ToolRegistry):
+        self.llm = llm
+        self.tool_registry = tool_registry
         self.max_context_tokens = 32_000
-        self.memory = ""
+        self.reset()
 
     def run(self, user_message: str) -> str:
         # print("DEBUG: UPDATED AGENT.RUN IS EXECUTING")
@@ -71,7 +67,20 @@ class Agent:
             # print(response)
 
             #3. Check if the model requested a tool call
-            tool_calls = self.parse_tool_calls(response)
+            try:
+                tool_calls = self.parse_tool_calls(response)
+            except ValueError as error:
+                # Tell the model what went wrong and let it try again.
+                self.messages.append(
+                    {"role": "assistant", "content": response}
+                )
+                self.messages.append(
+                    {"role": "tool",
+                     "content": f"Your tool call could not be read: {error}. Write the tool call again as valid JSON."}
+                )
+
+                iteration += 1
+                continue
             # print("\nPARSED TOOL CALL:")
             # print(tool_calls)
 
@@ -116,14 +125,34 @@ class Agent:
     def get_available_tools(self):
         return self.tool_registry.get_definitions()
 
-    def parse_tool_calls(self, response: str):
+    def parse_tool_calls(self, response: str) -> list[dict]:
+        """Return the tool calls in a response. Raise ValueError if one is malformed."""
         matches = re.findall(
             r"<tool_call>\s*(.*?)\s*</tool_call>",
             response,
             re.DOTALL
-            )
+        )
 
-        return [json.loads(match) for match in matches]
+        if "<tool_call>" in response and not matches:
+            raise ValueError("the closing </tool_call> is missing")
+
+        tool_calls = []
+
+        for match in matches:
+            tool_call = json.loads(match)
+
+            if not isinstance(tool_call, dict):
+                raise ValueError("A tool call must be JSON object")
+
+            if not isinstance(tool_call.get("name"), str):
+                raise ValueError('"name" is missing or not in text')
+
+            if not isinstance(tool_call.get("arguments"), dict):
+                raise ValueError('"arguments" is missing or not an object')
+
+            tool_calls.append(tool_call)
+
+        return tool_calls
 
     def execute_tool(self, tool_call: dict):
         name = tool_call["name"]
@@ -135,9 +164,11 @@ class Agent:
             return f"Tool execution failed: {str(e)}"
 
     def reset(self):
+        """Start a new fresh conversation."""
         self.messages = [
-            {"role": "system", "content": "You are a helpful coding assistant."}
+            {"role": "system", "content": SYSTEM_PROMPT}
         ]
+        self.memory = ""
 
     def history(self):
         return self.messages

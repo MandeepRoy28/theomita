@@ -1,4 +1,3 @@
-import difflib
 from theomita.workspace import Workspace
 from theomita.tools import ToolRegistry
 
@@ -93,30 +92,19 @@ def generate_fix(llm, source_code: str, language: str, error: str, feedback: str
 
     return corrected_code
 
-def apply_fix(registry: ToolRegistry, path: str, language: str, source_code: str, corrected_code: str) -> str:
+def apply_fix(registry: ToolRegistry, path: str, language: str, corrected_code: str) -> str:
     """Show the change, ask for approval, save it, and check the saved file"""
 
     new_content = corrected_code + "\n"
 
-    # 1. Show the change 
-    diff = difflib.unified_diff(
-        source_code.splitlines(),
-        corrected_code.splitlines(),
-        fromfile=f"{path} (current)",
-        tofile=f"{path} (proposed)",
-        lineterm=""
-    )
-    print("\n---Proposed Changes----")
-    print("\n".join(diff))
-
-    # 2. Write the change
+    # 1. Write the change
     write_result = registry.execute(
         "write_file",
         path=path,
         content=new_content
     )
 
-    # 3. Read the file back to see what change happned
+    # 2. Read the file back to see what change happned
     saved_code = registry.execute(
         "read_file",
         path=path
@@ -125,7 +113,7 @@ def apply_fix(registry: ToolRegistry, path: str, language: str, source_code: str
     if saved_code != new_content:
         return f"{path} was not repaired. {write_result}"
 
-    # 4. Validate the saved file
+    # 3. Validate the saved file
     error = check_syntax(saved_code, language)
 
     if error:
@@ -172,7 +160,7 @@ def repair_code(llm, registry: ToolRegistry, path: str, language: str = "python"
             new_error = "The response was empty"
 
         if new_error is None:
-            return apply_fix(registry, path, language, source_code, corrected_code)
+            return apply_fix(registry, path, language, corrected_code)
 
         print("\n---Correction Rejected----")
         print(new_error)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from theomita.workspace import Workspace
 from theomita.tools import ToolRegistry
-from theomita.file_tools import read_file, list_files, write_file
+from theomita.file_tools import read_file, list_files, write_file, preview_write
 from theomita.code_tools import validate_code, repair_code
 
 from theomita.agent import Agent
@@ -128,7 +128,8 @@ def create_registry() -> ToolRegistry:
             },
             "required": ["path", "content"]
         },
-        requires_approval=True
+        requires_approval=True,
+        preview=lambda path, content: preview_write(workspace, path, content)
     )
 
     registry.register(
