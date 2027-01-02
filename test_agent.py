@@ -3,7 +3,7 @@ from theomita.llm import LocalLLM
 from theomita.tools import ToolRegistry
 from pathlib import Path
 from theomita.workspace import Workspace
-from theomita.file_tools import read_file, list_files, write_file, preview_write
+from theomita.file_tools import read_file, list_files, write_file, preview_write, undo_write, preview_undo
 from theomita.code_tools import validate_code, repair_code
 
 llm = LocalLLM("mlx-community/Qwen3-14B-4bit")
@@ -102,6 +102,24 @@ tool_registry.register(
         },
         "required": ["path", "language"]
     }
+)
+
+tool_registry.register(
+    name="undo_write",
+    func=lambda path: undo_write(workspace, path),
+    description="Undo the last change of a file by restoring the previous version.",
+    parameters={
+        "type": "object",
+        "properties":{
+            "path":{
+                "type": "string",
+                "description": "The path of a file to restore."
+            }
+        },
+        "required": ["path"]
+    },
+    requires_approval=True,
+    preview=lambda path: preview_undo(workspace, path)
 )
 
 agent = Agent(llm, tool_registry)
@@ -472,7 +490,7 @@ agent = Agent(llm, tool_registry)
 # print("\nAgent response:", response)
 
 
-print(agent.run("Create hi.py that prints hi."))
-print(agent.run("Change hi.py so it prints hello instead of hi."))
-print(agent.run("fix invalid.py"))
+print(agent.run("Change hi.py so it prints welcome."))
+print(agent.run("Undo that change."))
+print("\nhi.py now contains:", read_file(workspace, "hi.py"))
 

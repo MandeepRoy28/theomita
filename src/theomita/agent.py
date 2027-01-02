@@ -161,6 +161,7 @@ class Agent:
         try:
             return self.tool_registry.execute(name, **arguments)
         except Exception as e:
+            print(f"\n[Tool error] {name}: {e}")
             return f"Tool execution failed: {str(e)}"
 
     def reset(self):

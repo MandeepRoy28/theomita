@@ -5,7 +5,7 @@ from pathlib import Path
 
 from theomita.workspace import Workspace
 from theomita.tools import ToolRegistry
-from theomita.file_tools import read_file, list_files, write_file, preview_write
+from theomita.file_tools import read_file, list_files, write_file, preview_write, undo_write, preview_undo
 from theomita.code_tools import validate_code, repair_code
 
 from theomita.agent import Agent
@@ -151,6 +151,24 @@ def create_registry() -> ToolRegistry:
             "required": ["path", "language"]
         },
         requires_approval=False
+    )
+
+    registry.register(
+        name="undo_write",
+        func=lambda path: undo_write(workspace, path),
+        description="Undo the last change of a file by restoring the previous version.",
+        parameters={
+            "type": "object",
+            "properties":{
+                "path":{
+                    "type": "string",
+                    "description": "The path of a file to restore."
+                }
+            },
+            "required": ["path"]
+        },
+        requires_approval=True,
+        preview=lambda path: preview_undo(workspace, path)
     )
 
     return registry

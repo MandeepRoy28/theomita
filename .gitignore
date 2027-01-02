@@ -31,3 +31,6 @@ models/
 # MLX / Hugging Face caches
 .cache/
 huggingface/
+
+# Theomita backups
+.theomita/

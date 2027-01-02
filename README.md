@@ -107,6 +107,7 @@ The model never runs anything itself. It writes a request for a tool, and the Py
 | `read_file` | Reads a file | No |
 | `list_files` | Lists files in a folder | No |
 | `write_file` | Creates or replaces a file | Yes |
+| `undo_write` | Restores the version before the last change | Yes |
 | `validate_code` | Checks a file for syntax errors | No |
 | `repair_code` | Fixes syntax errors in a file | Yes, when it saves through `write_file` |
 
@@ -127,8 +128,7 @@ The model never runs anything itself. It writes a request for a tool, and the Py
 - **Approval is enforced in code, not in the prompt.** The model can ask to write a file, but `ToolRegistry` only does it if you type `yes`.
 - **File tools stay inside your workspace.** Paths outside the folder you started Theomita from are refused.
 - **Repairs are checked twice:** before you are asked to approve them, and again after the file is saved.
-
-Theomita does not make backups yet, so use it in a project tracked by git.
+- **Changes can be undone.** The old version of a file is saved in `.theomita/backups` before each change. Undo cannot remove a newly created file.
 
 ## Limitations
 
