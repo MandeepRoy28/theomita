@@ -137,6 +137,7 @@ The model never runs anything itself. It writes a request for a tool, and the Py
 - It works only on Apple Silicon Macs.
 - The full change is shown only for repairs. Other file writes show just the filename when asking for approval.
 - A local 14B model makes mistakes, so check its work.
+- The full change is shown only for repairs. Other file writes show just the filename when asking for approval.
 
 ## About the name
 
